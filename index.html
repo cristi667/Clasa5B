@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Trimite mesaj – Google Sheets</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: sans-serif;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      background: #f0f2f5;
+      color: #333;
+    }
+    .form-container {
+      background: white;
+      padding: 24px;
+      border-radius: 8px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.1);
+      width: 100%;
+      max-width: 480px;
+    }
+    .form-container h1 {
+      margin-top: 0;
+      font-size: 1.5rem;
+    }
+    .form-container label {
+      display: block;
+      margin: 1em 0 0.5em;
+    }
+    .form-container input,
+    .form-container textarea {
+      width: 100%;
+      padding: 0.6em;
+      border: 1px solid #ccc;
+      border-radius: 4px;
+      font-size: 1rem;
+    }
+    .form-container textarea {
+      resize: vertical;
+      min-height: 120px;
+    }
+    .form-container button {
+      margin-top: 1em;
+      padding: 0.8em 1.2em;
+      font-size: 1rem;
+      border: none;
+      border-radius: 4px;
+      background: #4f46e5;
+      color: white;
+      cursor: pointer;
+    }
+    .form-container button:disabled {
+      background: #a5a7d0;
+      cursor: default;
+    }
+    .status {
+      margin-top: 1em;
+      font-size: 0.95rem;
+      color: #444;
+    }
+    .status.error {
+      color: #e02424;
+    }
+    .status.success {
+      color: #059669;
+    }
+  </style>
+</head>
+<body>
+  <div class="form-container">
+    <h1>Trimite un mesaj</h1>
+    <form id="msgForm">
+      <label for="name">Nume (opțional):</label>
+      <input type="text" id="name" placeholder="Maria / Anonim" />
+
+      <label for="message">Mesajul tău:</label>
+      <textarea id="message" required></textarea>
+
+      <button type="submit">Trimite</button>
+    </form>
+    <div class="status" id="status"></div>
+  </div>
+
+  <script>
+    const form = document.getElementById('msgForm');
+    const statusEl = document.getElementById('status');
+    const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbySMmWhEPjRVcnQgtF2WSBg57HsF26ykBhXg8KqHahfNs96EpZ3820UChA2lP6fIlOFKQ/exec';
+
+    form.addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('name').value.trim() || 'Anonim';
+      const message = document.getElementById('message').value.trim();
+
+      if (!message) {
+        statusEl.textContent = 'Mesajul nu poate fi gol.';
+        statusEl.className = 'status error';
+        return;
+      }
+
+      const payload = { name, message, details: '' };
+      const btn = form.querySelector('button');
+      btn.disabled = true;
+      statusEl.textContent = 'Se trimite...';
+      statusEl.className = 'status';
+
+      fetch(WEB_APP_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      })
+      .then(res => res.json())
+      .then(data => {
+        if (data.status === 'ok') {
+          statusEl.textContent = 'Mesaj trimis cu succes!';
+          statusEl.className = 'status success';
+          form.reset();
+        } else {
+          throw new Error('Răspuns neașteptat: ' + JSON.stringify(data));
+        }
+      })
+      .catch(err => {
+        console.error(err);
+        statusEl.textContent = 'Eroare la trimitere. Încearcă din nou.';
+        statusEl.className = 'status error';
+      })
+      .finally(() => {
+        btn.disabled = false;
+      });
+    });
+  </script>
+</body>
+</html>
